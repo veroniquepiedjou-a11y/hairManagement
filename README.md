@@ -6,7 +6,7 @@ SaaS de réservation coiffure — Next.js App Router, TypeScript, Tailwind CSS e
 1. Installer Node.js 20+ et Git.
 2. `npm install`
 3. Copier `.env.example` vers `.env.local`, puis renseigner les clés du projet Supabase.
-4. Dans Supabase SQL Editor, exécuter `supabase/migrations/001_init.sql`, puis `supabase/migrations/002_security_fixes.sql` et `supabase/migrations/003_admin_read.sql`.
+4. Dans Supabase SQL Editor, exécuter `supabase/migrations/001_init.sql`, puis `002_security_fixes.sql`, `003_admin_read.sql` et `004_restrict_function_execute.sql` (même dossier).
 5. `npm run dev` puis ouvrir http://localhost:3000.
 
 ## Connexion Supabase

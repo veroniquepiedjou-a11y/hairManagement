@@ -1,0 +1,3 @@
+-- Ces fonctions ne doivent pas être appelables directement via l'API.
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
+revoke execute on function public.is_admin() from public, anon;
