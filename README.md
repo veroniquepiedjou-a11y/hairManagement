@@ -6,7 +6,7 @@ SaaS de réservation coiffure — Next.js App Router, TypeScript, Tailwind CSS e
 1. Installer Node.js 20+ et Git.
 2. `npm install`
 3. Copier `.env.example` vers `.env.local`, puis renseigner les clés du projet Supabase.
-4. Dans Supabase SQL Editor, exécuter dans l'ordre les fichiers de `supabase/migrations/` (001 à 005).
+4. Dans Supabase SQL Editor, exécuter dans l'ordre les fichiers de `supabase/migrations/` (001 à 006).
 5. `npm run dev` puis ouvrir http://localhost:3000.
 
 ## Connexion Supabase
@@ -15,20 +15,21 @@ Créer un projet Supabase, récupérer Project URL et la clé anon/publishable d
 ## Rôles
 À l'inscription, on choisit « client » ou « professionnel » (rôle CLIENT ou COIFFEUR). Le rôle ADMINISTRATEUR ne s'attribue que manuellement, en SQL.
 
-## Fonctionnalités (MVP du cahier des charges)
-- Profil du salon
-- Fiches clients avec recherche, préférences soumises au consentement, historique et soldes
-- Agenda jour / semaine / mois, sans double réservation
-- Catalogue des prestations (prix, durée, catégorie, actif ou non)
-- Prestations réalisées et paiements (espèces, Mobile Money, carte, autre), paiements partiels
-- Tableau de bord : clients, rendez-vous, recettes, prestations les plus demandées
-- Espace client : demande de rendez-vous et annulation
-- Séparation des données entre salons par les règles RLS
+## Fonctionnalités
+- Salon, clients, agenda, prestations, paiements, tableau de bord, statistiques et rapports
+- Équipe : droits (gérant ou coiffeur), horaires, jours de repos, affectation des rendez-vous
+- Notifications dans l'application ; rappels WhatsApp, SMS ou e-mail préparés, envoyés à la main
+- Espace client : réserver, déplacer, annuler selon le préavis du salon
+- Abonnements et offres gérés à la main par l'administrateur, qui peut suspendre un salon (lecture seule)
+- Assistance, export CSV, journal des opérations
 
-## Pas encore réalisé
-Employés, notifications et rappels, abonnements SaaS, administration complète, export des données, journalisation.
+## Limites connues
+- Pas d'envoi automatique de SMS, e-mail ou WhatsApp (prestataire à choisir).
+- Pas de paiement en ligne ni de suspension automatique à l'échéance.
+- Les « évolutions futures » (section 12 du cahier des charges) ne sont pas développées.
 
 ## À vérifier avant production
 - Tester tous les parcours avec de vrais comptes, sur téléphone et ordinateur.
-- Configurer l'URL du site, la confirmation d'e-mail et le SMTP dans Supabase.
+- Laisser la confirmation d'e-mail activée dans Supabase : le rattachement des employés en dépend.
+- Configurer l'URL du site et le SMTP.
 - Prévoir les sauvegardes et l'information des clients sur leurs données personnelles.

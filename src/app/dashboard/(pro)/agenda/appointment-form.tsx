@@ -2,16 +2,17 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { addMinutes, errorText, hhmm, isoDate, toMinutes } from "@/lib/format";
-import { useSalonId } from "@/components/salon-context";
-import type { Appointment, Client, Service } from "@/lib/types";
+import { useMembership } from "@/components/salon-context";
+import type { Appointment, Client, Employee, Service } from "@/lib/types";
 
 type Props = {
-  appointment?: Appointment; date: string; clients: Client[]; services: Service[]; busySlots: Appointment[];
+  appointment?: Appointment; date: string; clients: Client[]; services: Service[]; employees: Employee[]; busySlots: Appointment[];
   onDate: (date: string) => void; onSaved: () => void; onCancel: () => void;
 };
 
-export default function AppointmentForm({ appointment, date, clients, services, busySlots, onDate, onSaved, onCancel }: Props) {
-  const salonId = useSalonId();
+export default function AppointmentForm({ appointment, date, clients, services, employees, busySlots, onDate, onSaved, onCancel }: Props) {
+  const { salon_id: salonId, access, employee_id: me } = useMembership();
+  const [employeeId, setEmployeeId] = useState(appointment ? appointment.employee_id ?? "" : me ?? "");
   const [clientId, setClientId] = useState(appointment?.salon_client_id ?? "");
   const [newName, setNewName] = useState("");
   const [newPhone, setNewPhone] = useState("");
@@ -42,7 +43,7 @@ export default function AppointmentForm({ appointment, date, clients, services, 
       client = data.id;
       setClientId(client);
     }
-    const row = { appointment_date: date, start_time: time, end_time: end, service_id: serviceId || null, hairstyle_type: label, additional_notes: notes };
+    const row = { appointment_date: date, start_time: time, end_time: end, service_id: serviceId || null, hairstyle_type: label, additional_notes: notes, employee_id: employeeId || null };
     const { error } = appointment
       ? await db.from("appointments").update(row).eq("id", appointment.id)
       : await db.from("appointments").insert({ ...row, professional_id: salonId, salon_client_id: client, status: "CONFIRMÉ" });
@@ -50,7 +51,7 @@ export default function AppointmentForm({ appointment, date, clients, services, 
     if (error) setError(errorText(error)); else onSaved();
   }
 
-  const taken = busySlots.filter(a => a.appointment_date === date && a.id !== appointment?.id && (a.status === "CONFIRMÉ" || a.status === "EN ATTENTE"));
+  const taken = busySlots.filter(a => a.appointment_date === date && a.id !== appointment?.id && (a.employee_id ?? "") === employeeId && (a.status === "CONFIRMÉ" || a.status === "EN ATTENTE"));
 
   return (
     <form onSubmit={save} className="panel space-y-3">
@@ -69,6 +70,12 @@ export default function AppointmentForm({ appointment, date, clients, services, 
           <label>Nom du nouveau client<input className="field" required value={newName} onChange={e => setNewName(e.target.value)} /></label>
           <label>Téléphone<input className="field" type="tel" required value={newPhone} onChange={e => setNewPhone(e.target.value)} /></label>
         </>}
+        {access !== "COIFFEUR" && employees.length > 0 && <label>Affecter à
+          <select className="field" value={employeeId} onChange={e => setEmployeeId(e.target.value)}>
+            <option value="">Propriétaire</option>
+            {employees.map(e => <option key={e.id} value={e.id}>{e.full_name}</option>)}
+          </select>
+        </label>}
         <label>Prestation
           <select className="field" value={serviceId} onChange={e => chooseService(e.target.value)}>
             <option value="">Autre (saisie libre)</option>

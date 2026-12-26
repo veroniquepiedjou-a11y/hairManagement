@@ -2,13 +2,21 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import LogoutButton from "./logout-button";
+import type { Membership } from "@/lib/types";
 
-const links = [
-  ["/dashboard/accueil", "Tableau de bord"], ["/dashboard/agenda", "Agenda"], ["/dashboard/clients", "Clients"],
-  ["/dashboard/prestations", "Prestations"], ["/dashboard/paiements", "Paiements"], ["/dashboard/salon", "Mon salon"],
+type Access = Membership["access"];
+const ALL: Access[] = ["PROPRIETAIRE", "GERANT", "COIFFEUR"];
+const MANAGERS: Access[] = ["PROPRIETAIRE", "GERANT"];
+const OWNER: Access[] = ["PROPRIETAIRE"];
+const links: [string, string, Access[]][] = [
+  ["/dashboard/accueil", "Tableau de bord", MANAGERS], ["/dashboard/agenda", "Agenda", ALL], ["/dashboard/clients", "Clients", ALL],
+  ["/dashboard/prestations", "Prestations", ALL], ["/dashboard/paiements", "Paiements", MANAGERS], ["/dashboard/statistiques", "Statistiques", MANAGERS],
+  ["/dashboard/equipe", "Équipe", OWNER], ["/dashboard/horaires", "Horaires", ALL], ["/dashboard/rappels", "Rappels", ALL],
+  ["/dashboard/notifications", "Notifications", ALL], ["/dashboard/salon", "Paramètres", OWNER], ["/dashboard/abonnement", "Abonnement", OWNER],
+  ["/dashboard/donnees", "Export et journal", OWNER], ["/dashboard/support", "Assistance", ALL],
 ];
 
-export default function ProNav() {
+export default function ProNav({ access }: { access: Access }) {
   const path = usePathname();
   return (
     <header className="border-b border-[#eee4df] bg-white">
@@ -17,7 +25,7 @@ export default function ProNav() {
         <LogoutButton />
       </div>
       <nav className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-4 py-2">
-        {links.map(([href, label]) => (
+        {links.filter(l => l[2].includes(access)).map(([href, label]) => (
           <Link key={href} href={href} className={`whitespace-nowrap rounded-lg px-3 py-2 text-sm ${path.startsWith(href) ? "bg-[#f0e2e7] font-bold" : ""}`}>{label}</Link>
         ))}
       </nav>

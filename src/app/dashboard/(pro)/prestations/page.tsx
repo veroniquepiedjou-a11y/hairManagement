@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { errorText, money } from "@/lib/format";
-import { useSalonId } from "@/components/salon-context";
+import { useIsManager, useSalonId } from "@/components/salon-context";
 import type { Service } from "@/lib/types";
 
 const CATEGORIES = ["Coupe", "Brushing", "Tresses", "Nattes", "Perruque", "Coloration", "Soins", "Défrisage", "Barbe", "Autre"];
@@ -10,6 +10,7 @@ const empty = { id: "", name: "", description: "", price: "", duration: "60", ca
 
 export default function Services() {
   const salonId = useSalonId();
+  const isManager = useIsManager();
   const [services, setServices] = useState<Service[]>([]);
   const [form, setForm] = useState<typeof empty | null>(null);
   const [error, setError] = useState("");
@@ -40,7 +41,7 @@ export default function Services() {
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-3xl font-bold">Prestations et tarifs</h1>
-        <button className="btn" onClick={() => setForm(empty)}>Ajouter une prestation</button>
+        {isManager && <button className="btn" onClick={() => setForm(empty)}>Ajouter une prestation</button>}
       </div>
       {error && <p role="alert" className="text-red-700">{error}</p>}
       {form && (
@@ -60,10 +61,10 @@ export default function Services() {
         {services.map(s => (
           <article key={s.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-[#eee4df] py-3">
             <div><b>{s.name}</b><p className="muted">{s.category} · {money(s.price)} · {s.duration} min{!s.is_active && " · inactive"}</p>{s.description && <p>{s.description}</p>}</div>
-            <div className="flex gap-2">
+            {isManager && <div className="flex gap-2">
               <button className="btn2" onClick={() => setForm({ id: s.id, name: s.name, description: s.description ?? "", price: String(s.price ?? ""), duration: String(s.duration), category: s.category, is_active: s.is_active })}>Modifier</button>
               <button className="btn2" onClick={() => toggle(s)}>{s.is_active ? "Désactiver" : "Activer"}</button>
-            </div>
+            </div>}
           </article>
         ))}
       </section>

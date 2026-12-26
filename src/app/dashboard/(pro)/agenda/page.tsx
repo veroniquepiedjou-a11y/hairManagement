@@ -5,7 +5,7 @@ import { addDays, errorText, frDate, hhmm, isoDate, parseDate } from "@/lib/form
 import { useSalonId } from "@/components/salon-context";
 import VisitForm from "@/components/visit-form";
 import AppointmentForm from "./appointment-form";
-import type { Appointment, Client, Service } from "@/lib/types";
+import type { Appointment, Client, Employee, Service } from "@/lib/types";
 
 type View = "jour" | "semaine" | "mois";
 
@@ -25,6 +25,7 @@ export default function Agenda() {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
   const [services, setServices] = useState<Service[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
   const [editing, setEditing] = useState<Appointment | "new" | null>(null);
   const [closing, setClosing] = useState<Appointment | null>(null);
   const [message, setMessage] = useState("");
@@ -35,12 +36,14 @@ export default function Agenda() {
 
   const load = useCallback(async () => {
     const db = createClient();
-    const [a, c, s] = await Promise.all([
-      db.from("appointments").select("id,appointment_date,start_time,end_time,status,salon_client_id,service_id,hairstyle_type,hairstyle_description,additional_notes,clients(full_name,phone)")
+    const [a, c, s, t] = await Promise.all([
+      db.from("appointments").select("id,appointment_date,start_time,end_time,status,salon_client_id,service_id,employee_id,hairstyle_type,hairstyle_description,additional_notes,clients(full_name,phone)")
         .eq("professional_id", salonId).gte("appointment_date", from).lte("appointment_date", to).order("appointment_date").order("start_time"),
       db.from("clients").select("*").order("full_name"),
       db.from("services").select("*").eq("professional_id", salonId).eq("is_active", true).order("name"),
+      db.from("employees").select("*").eq("salon_id", salonId).eq("is_active", true).order("full_name"),
     ]);
+    setEmployees(t.data ?? []);
     const error = a.error || c.error || s.error;
     if (error) setMessage(error.message);
     setAppointments((a.data ?? []) as unknown as Appointment[]);
@@ -83,7 +86,7 @@ export default function Agenda() {
         <b className="capitalize">{title}</b>
       </div>
       {message && <p role="status">{message}</p>}
-      {editing && <AppointmentForm key={editing === "new" ? "new" : editing.id} appointment={editing === "new" ? undefined : editing} date={anchor} clients={clients} services={services} busySlots={appointments} onDate={setAnchor} onSaved={saved} onCancel={close} />}
+      {editing && <AppointmentForm key={editing === "new" ? "new" : editing.id} appointment={editing === "new" ? undefined : editing} date={anchor} clients={clients} services={services} employees={employees} busySlots={appointments} onDate={setAnchor} onSaved={saved} onCancel={close} />}
       {closing?.salon_client_id && <VisitForm key={closing.id} clientId={closing.salon_client_id} services={services} onDone={saved} onCancel={close}
         appointment={{ id: closing.id, date: closing.appointment_date > isoDate() ? isoDate() : closing.appointment_date, serviceId: closing.service_id, label: closing.hairstyle_type }} />}
 
@@ -109,7 +112,7 @@ export default function Agenda() {
             {list.map(a => (
               <article key={a.id} className="border-b border-[#eee4df] py-3">
                 <b>{hhmm(a.start_time)}–{hhmm(a.end_time)} · {a.clients?.full_name ?? "Client"} · {a.hairstyle_type}</b>
-                <p className="muted">{[a.clients?.phone, a.hairstyle_description, a.additional_notes, a.status].filter(Boolean).join(" · ")}</p>
+                <p className="muted">{[employees.find(e => e.id === a.employee_id)?.full_name, a.clients?.phone, a.hairstyle_description, a.additional_notes, a.status].filter(Boolean).join(" · ")}</p>
                 {(a.status === "EN ATTENTE" || a.status === "CONFIRMÉ") && (
                   <div className="mt-2 flex flex-wrap gap-2">
                     {a.status === "EN ATTENTE" && <>

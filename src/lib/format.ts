@@ -45,3 +45,28 @@ export function errorText(error: { code?: string; message: string }) {
   if (error.code === "23P01") return "Ce créneau est déjà réservé.";
   return error.message;
 }
+
+export const WEEKDAYS = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
+
+export function downloadCsv(name: string, rows: Record<string, unknown>[]) {
+  if (!rows.length) return false;
+  const keys = Object.keys(rows[0]);
+  const cell = (v: unknown) => {
+    let s = v == null ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`; // évite l'exécution de formules dans un tableur
+    return `"${s.replace(/"/g, '""')}"`;
+  };
+  const csv = [keys.join(";"), ...rows.map(r => keys.map(k => cell(r[k])).join(";"))].join("\r\n");
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
+  link.download = `${name}.csv`;
+  link.click();
+  URL.revokeObjectURL(link.href);
+  return true;
+}
+
+/** Numéro au format international pour WhatsApp (indicatif 237 ajouté aux numéros camerounais à 9 chiffres). */
+export function intlPhone(phone: string) {
+  const digits = phone.replace(/\D/g, "").replace(/^00/, "");
+  return /^[26]\d{8}$/.test(digits) ? `237${digits}` : digits;
+}

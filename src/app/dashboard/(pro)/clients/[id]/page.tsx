@@ -3,6 +3,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { errorText, frDate, hhmm, money } from "@/lib/format";
+import { useIsManager } from "@/components/salon-context";
 import ClientForm from "@/components/client-form";
 import VisitForm from "@/components/visit-form";
 import BalanceRow from "@/components/balance-row";
@@ -11,6 +12,7 @@ import type { Appointment, Balance, Client, Service } from "@/lib/types";
 export default function ClientDetail() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const isManager = useIsManager();
   const [client, setClient] = useState<Client | null>(null);
   const [visits, setVisits] = useState<Balance[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
@@ -62,7 +64,7 @@ export default function ClientDetail() {
         <div className="flex flex-wrap gap-2 pt-2">
           <button className="btn" onClick={() => setMode("visit")}>Nouvelle prestation</button>
           <button className="btn2" onClick={() => setMode("edit")}>Modifier</button>
-          <button className="btn2" onClick={remove}>Supprimer</button>
+          {isManager && <button className="btn2" onClick={remove}>Supprimer</button>}
         </div>
       </section>
       {mode === "edit" && <ClientForm client={client} onSaved={done} onCancel={() => setMode("view")} />}
