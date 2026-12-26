@@ -6,7 +6,7 @@ SaaS de réservation coiffure — Next.js App Router, TypeScript, Tailwind CSS e
 1. Installer Node.js 20+ et Git.
 2. `npm install`
 3. Copier `.env.example` vers `.env.local`, puis renseigner les clés du projet Supabase.
-4. Dans Supabase SQL Editor, exécuter `supabase/migrations/001_init.sql`.
+4. Dans Supabase SQL Editor, exécuter `supabase/migrations/001_init.sql`, puis `supabase/migrations/002_security_fixes.sql` et `supabase/migrations/003_admin_read.sql`.
 5. `npm run dev` puis ouvrir http://localhost:3000.
 
 ## Connexion Supabase
@@ -20,11 +20,11 @@ L'inscription publique crée toujours un profil CLIENT. Les rôles COIFFEUR et A
 - Redirection vers dashboard selon rôle
 - Dashboard client avec formulaire de demande de rendez-vous et détails coiffure
 - Dashboard professionnel pour afficher et mettre à jour ses demandes
-- Dashboard admin avec aperçu des profils et rendez-vous (policies RLS à compléter pour accès admin sécurisé)
+- Dashboard admin avec aperçu des profils et rendez-vous (lecture seule)
+- Création et modification du salon par le coiffeur
 - Tables et règles RLS initiales, stockage privé d'images d'inspiration
 
 ## À compléter avant production
-- Configurer les politiques admin via une fonction/claim sécurisée et testée.
 - Ajouter calendrier de disponibilités, vérification anti-chevauchement côté serveur (transaction/contrainte), annulations avec règles, notifications.
 - Configurer confirmation d'e-mail, SMTP, politique de stockage et domaine dans Supabase.
 - Tester les workflows avec trois comptes et vérifier toutes les policies RLS.
