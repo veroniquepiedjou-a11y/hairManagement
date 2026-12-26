@@ -1,5 +1,6 @@
 name: Extract HairManager starter
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
