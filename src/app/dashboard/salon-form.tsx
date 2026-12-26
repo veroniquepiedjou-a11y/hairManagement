@@ -33,7 +33,7 @@ export default function SalonForm({ userId }: { userId: string }) {
       <label className="block">Description<textarea className="field" rows={2} value={salon.description} onChange={e => setSalon({ ...salon, description: e.target.value })} /></label>
       <label className="block">Adresse<input className="field" value={salon.address} onChange={e => setSalon({ ...salon, address: e.target.value })} /></label>
       <label className="block">Téléphone<input className="field" type="tel" value={salon.phone} onChange={e => setSalon({ ...salon, phone: e.target.value })} /></label>
-      <label className="block">Préavis pour qu'un client annule ou déplace un rendez-vous confirmé (heures)<input className="field" type="number" min="0" required value={salon.cancel_notice_hours} onChange={e => setSalon({ ...salon, cancel_notice_hours: Number(e.target.value) })} /></label>
+      <label className="block">Préavis pour qu&apos;un client annule ou déplace un rendez-vous confirmé (heures)<input className="field" type="number" min="0" required value={salon.cancel_notice_hours} onChange={e => setSalon({ ...salon, cancel_notice_hours: Number(e.target.value) })} /></label>
       <label className="flex gap-2"><input type="checkbox" checked={salon.is_active} onChange={e => setSalon({ ...salon, is_active: e.target.checked })} />Visible par les clients</label>
       <button className="btn" disabled={loading}>Enregistrer</button>
       {message && <p>{message}</p>}
