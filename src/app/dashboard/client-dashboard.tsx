@@ -1,9 +1,109 @@
 'use client';
-import {useState} from "react";import {createClient} from "@/lib/supabase/client";
-type Professional={id:string;salon_name:string;description:string|null};
-const DURATION_MIN=60;
-function addMinutes(time:string,minutes:number){const [h,m]=time.split(":").map(Number);const total=h*60+m+minutes;if(total>=24*60)return null;return `${String(Math.floor(total/60)).padStart(2,"0")}:${String(total%60).padStart(2,"0")}`}
-function today(){const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
-export default function ClientDashboard({userId,name}:{userId:string;name:string}){const [professionals,setProfessionals]=useState<Professional[]>([]);const [professional,setProfessional]=useState("");const [date,setDate]=useState("");const [time,setTime]=useState("10:00");const [style,setStyle]=useState("");const [description,setDescription]=useState("");const [notes,setNotes]=useState("");const [message,setMessage]=useState("");const supabase=createClient();
-async function load(){const {data,error}=await supabase.from("professionals").select("id,salon_name,description").eq("is_active",true);if(error){setMessage(error.message);return;}setMessage(data?.length?"":"Aucun professionnel disponible pour le moment.");setProfessionals(data||[])};async function book(e:React.FormEvent){e.preventDefault();setMessage("");const end=addMinutes(time,DURATION_MIN);if(!end){setMessage("Choisissez une heure avant 23:00.");return;}const {error}=await supabase.from("appointments").insert({client_id:userId,professional_id:professional,appointment_date:date,start_time:time,end_time:end,hairstyle_type:style,hairstyle_description:description,additional_notes:notes,status:"EN ATTENTE"});setMessage(error?(error.code==="23P01"?"Ce créneau est déjà réservé.":error.message):"Demande envoyée au professionnel.");}
-return <main className="mx-auto max-w-5xl space-y-6 p-6"><header className="flex justify-between"><div><p className="muted">Espace client</p><h1 className="text-3xl font-bold">Bonjour {name||"!"}</h1></div><button className="btn" onClick={()=>supabase.auth.signOut().then(()=>location.href="/")}>Déconnexion</button></header><section className="panel"><h2 className="mb-3 text-xl font-bold">Trouver un professionnel</h2><button className="btn" onClick={load}>Charger les professionnels</button><div className="mt-4 grid gap-3 md:grid-cols-3">{professionals.map(p=><button key={p.id} className="rounded-xl border p-4 text-left" onClick={()=>setProfessional(p.id)}><b>{p.salon_name}</b><p className="muted">{p.description}</p></button>)}</div></section><form className="panel space-y-3" onSubmit={book}><h2 className="text-xl font-bold">Demander un rendez-vous</h2><label>Professionnel<select className="field" value={professional} onChange={e=>setProfessional(e.target.value)} required><option value="">Sélectionner</option>{professionals.map(p=><option key={p.id} value={p.id}>{p.salon_name}</option>)}</select></label><div className="grid gap-3 md:grid-cols-2"><label>Date<input className="field" type="date" min={today()} value={date} onChange={e=>setDate(e.target.value)} required/></label><label>Heure souhaitée<input className="field" type="time" value={time} onChange={e=>setTime(e.target.value)} required/></label></div><label>Type de coiffure<input className="field" value={style} onChange={e=>setStyle(e.target.value)} required placeholder="Tresses, nattes, coupe…"/></label><label>Description<textarea className="field" value={description} onChange={e=>setDescription(e.target.value)} required rows={3} placeholder="Décrivez le résultat souhaité"/></label><label>Préférences / commentaires<textarea className="field" value={notes} onChange={e=>setNotes(e.target.value)} rows={2}/></label><button className="btn">Envoyer la demande</button>{message&&<p>{message}</p>}</form></main>}
+import { useCallback, useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { addMinutes, errorText, frDate, hhmm, isoDate, money } from "@/lib/format";
+import LogoutButton from "@/components/logout-button";
+import type { Service } from "@/lib/types";
+
+type Salon = { id: string; salon_name: string; description: string | null; address: string | null; phone: string | null };
+type Booking = { id: string; appointment_date: string; start_time: string; hairstyle_type: string; status: string; professionals: { salon_name: string } | null };
+
+export default function ClientDashboard({ userId, name }: { userId: string; name: string }) {
+  const [salons, setSalons] = useState<Salon[]>([]);
+  const [services, setServices] = useState<Service[]>([]);
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [salonId, setSalonId] = useState("");
+  const [serviceId, setServiceId] = useState("");
+  const [date, setDate] = useState("");
+  const [time, setTime] = useState("10:00");
+  const [style, setStyle] = useState("");
+  const [description, setDescription] = useState("");
+  const [notes, setNotes] = useState("");
+  const [message, setMessage] = useState("");
+
+  const load = useCallback(async () => {
+    const db = createClient();
+    const [s, b] = await Promise.all([
+      db.from("professionals").select("id,salon_name,description,address,phone").eq("is_active", true).order("salon_name"),
+      db.from("appointments").select("id,appointment_date,start_time,hairstyle_type,status,professionals(salon_name)").eq("client_id", userId).order("appointment_date", { ascending: false }),
+    ]);
+    if (s.error || b.error) setMessage((s.error || b.error)!.message);
+    setSalons(s.data ?? []);
+    setBookings((b.data ?? []) as unknown as Booking[]);
+  }, [userId]);
+  useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    setServiceId(""); setServices([]);
+    if (!salonId) return;
+    createClient().from("services").select("*").eq("professional_id", salonId).eq("is_active", true).order("name")
+      .then(({ data }) => setServices(data ?? []));
+  }, [salonId]);
+
+  const service = services.find(s => s.id === serviceId);
+  const salon = salons.find(s => s.id === salonId);
+
+  async function book(e: React.FormEvent) {
+    e.preventDefault();
+    setMessage("");
+    const end = addMinutes(time, service?.duration ?? 60);
+    if (!end) { setMessage("Choisissez une heure plus tôt dans la journée."); return; }
+    const { error } = await createClient().from("appointments").insert({
+      client_id: userId, professional_id: salonId, service_id: serviceId || null, appointment_date: date, start_time: time, end_time: end,
+      hairstyle_type: service?.name ?? style, hairstyle_description: description, additional_notes: notes, status: "EN ATTENTE",
+    });
+    setMessage(error ? errorText(error) : "Demande envoyée au salon.");
+    if (!error) load();
+  }
+
+  async function cancel(id: string) {
+    if (!confirm("Annuler cette demande ?")) return;
+    const { error } = await createClient().from("appointments").update({ status: "ANNULÉ" }).eq("id", id);
+    if (error) setMessage(errorText(error)); else load();
+  }
+
+  return (
+    <main className="mx-auto max-w-3xl space-y-6 p-4">
+      <header className="flex items-center justify-between gap-2">
+        <div><p className="muted">Espace client</p><h1 className="text-3xl font-bold">Bonjour {name || "!"}</h1></div>
+        <LogoutButton />
+      </header>
+      <form className="panel space-y-3" onSubmit={book}>
+        <h2 className="text-xl font-bold">Demander un rendez-vous</h2>
+        <label className="block">Salon
+          <select className="field" required value={salonId} onChange={e => setSalonId(e.target.value)}>
+            <option value="">{salons.length ? "Sélectionner" : "Aucun salon disponible"}</option>
+            {salons.map(s => <option key={s.id} value={s.id}>{s.salon_name}</option>)}
+          </select>
+        </label>
+        {salon && <p className="muted">{[salon.description, salon.address, salon.phone].filter(Boolean).join(" · ")}</p>}
+        {services.length > 0 && <label className="block">Prestation
+          <select className="field" value={serviceId} onChange={e => setServiceId(e.target.value)}>
+            <option value="">Autre (à préciser)</option>
+            {services.map(s => <option key={s.id} value={s.id}>{s.name} · {money(s.price)} · {s.duration} min</option>)}
+          </select>
+        </label>}
+        {!service && <label className="block">Type de coiffure<input className="field" required value={style} onChange={e => setStyle(e.target.value)} placeholder="Tresses, nattes, coupe…" /></label>}
+        <div className="grid gap-3 md:grid-cols-2">
+          <label>Date<input className="field" type="date" required min={isoDate()} value={date} onChange={e => setDate(e.target.value)} /></label>
+          <label>Heure souhaitée<input className="field" type="time" required value={time} onChange={e => setTime(e.target.value)} /></label>
+        </div>
+        <label className="block">Description<textarea className="field" required rows={3} value={description} onChange={e => setDescription(e.target.value)} placeholder="Décrivez le résultat souhaité" /></label>
+        <label className="block">Commentaires<textarea className="field" rows={2} value={notes} onChange={e => setNotes(e.target.value)} /></label>
+        <p className="muted">Votre nom et votre e-mail seront transmis au salon choisi.</p>
+        <button className="btn">Envoyer la demande</button>
+        {message && <p role="status">{message}</p>}
+      </form>
+      <section className="panel">
+        <h2 className="text-xl font-bold">Mes rendez-vous</h2>
+        {bookings.length === 0 && <p className="muted">Aucun rendez-vous pour le moment.</p>}
+        {bookings.map(b => (
+          <article key={b.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-[#eee4df] py-3">
+            <p>{frDate(b.appointment_date)} à {hhmm(b.start_time)} · {b.professionals?.salon_name} · {b.hairstyle_type} · <b>{b.status}</b></p>
+            {b.status === "EN ATTENTE" && <button className="btn2" onClick={() => cancel(b.id)}>Annuler</button>}
+          </article>
+        ))}
+      </section>
+    </main>
+  );
+}

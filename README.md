@@ -6,28 +6,29 @@ SaaS de réservation coiffure — Next.js App Router, TypeScript, Tailwind CSS e
 1. Installer Node.js 20+ et Git.
 2. `npm install`
 3. Copier `.env.example` vers `.env.local`, puis renseigner les clés du projet Supabase.
-4. Dans Supabase SQL Editor, exécuter `supabase/migrations/001_init.sql`, puis `002_security_fixes.sql`, `003_admin_read.sql` et `004_restrict_function_execute.sql` (même dossier).
+4. Dans Supabase SQL Editor, exécuter dans l'ordre les fichiers de `supabase/migrations/` (001 à 005).
 5. `npm run dev` puis ouvrir http://localhost:3000.
 
 ## Connexion Supabase
 Créer un projet Supabase, récupérer Project URL et la clé anon/publishable depuis Project Settings > API. Ne jamais utiliser la clé `service_role` dans le navigateur.
 
 ## Rôles
-L'inscription publique crée toujours un profil CLIENT. Les rôles COIFFEUR et ADMINISTRATEUR doivent être attribués par une procédure administrative sûre (SQL/console), jamais par le formulaire public.
+À l'inscription, on choisit « client » ou « professionnel » (rôle CLIENT ou COIFFEUR). Le rôle ADMINISTRATEUR ne s'attribue que manuellement, en SQL.
 
-## MVP inclus dans ce starter
-- Auth Supabase email/password, connexion et inscription
-- Redirection vers dashboard selon rôle
-- Dashboard client avec formulaire de demande de rendez-vous et détails coiffure
-- Dashboard professionnel pour afficher et mettre à jour ses demandes
-- Dashboard admin avec aperçu des profils et rendez-vous (lecture seule)
-- Création et modification du salon par le coiffeur
-- Tables et règles RLS initiales, stockage privé d'images d'inspiration
+## Fonctionnalités (MVP du cahier des charges)
+- Profil du salon
+- Fiches clients avec recherche, préférences soumises au consentement, historique et soldes
+- Agenda jour / semaine / mois, sans double réservation
+- Catalogue des prestations (prix, durée, catégorie, actif ou non)
+- Prestations réalisées et paiements (espèces, Mobile Money, carte, autre), paiements partiels
+- Tableau de bord : clients, rendez-vous, recettes, prestations les plus demandées
+- Espace client : demande de rendez-vous et annulation
+- Séparation des données entre salons par les règles RLS
 
-## À compléter avant production
-- Ajouter calendrier de disponibilités, vérification anti-chevauchement côté serveur (transaction/contrainte), annulations avec règles, notifications.
-- Configurer confirmation d'e-mail, SMTP, politique de stockage et domaine dans Supabase.
-- Tester les workflows avec trois comptes et vérifier toutes les policies RLS.
-- Déployer en connectant le dépôt GitHub à Vercel et ajouter les variables d'environnement.
+## Pas encore réalisé
+Employés, notifications et rappels, abonnements SaaS, administration complète, export des données, journalisation.
 
-Ce dépôt est une base de développement, pas une déclaration de mise en production ou de sécurité auditée.
+## À vérifier avant production
+- Tester tous les parcours avec de vrais comptes, sur téléphone et ordinateur.
+- Configurer l'URL du site, la confirmation d'e-mail et le SMTP dans Supabase.
+- Prévoir les sauvegardes et l'information des clients sur leurs données personnelles.
